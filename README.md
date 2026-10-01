@@ -36,7 +36,7 @@ Commit GPT is a Visual Studio Code extension that generates commit messages usin
    - Stage your changes in Git.
    - Open the Command Palette.
    - Type `Commit GPT: Generate Commit Message` and press Enter.
-   - Or click the ✨ button in the Source Control title bar. The message streams into the commit box as it is written.
+   - Or click the Commit GPT button (a grey commit node with a blue spark) in the Source Control title bar. The message streams into the commit box as it is written.
    - Nothing staged? Commit GPT offers to stage everything and generate in one click.
 
 3. **Not quite right?** Run `Commit GPT: Regenerate Commit Message with Hint…` (also in the Source Control `…` menu) and say what to change, e.g. "make it shorter" or "mention ABC-123".

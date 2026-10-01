@@ -63,7 +63,10 @@
         "command": "commit-gpt.generateCommit",
         "title": "Generate Commit Message",
         "category": "Commit GPT",
-        "icon": "$(sparkle)"
+        "icon": {
+          "light": "assets/images/icon-light.svg",
+          "dark": "assets/images/icon-dark.svg"
+        }
       },
       {
         "command": "commit-gpt.cancelGeneration",
