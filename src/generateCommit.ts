@@ -1,6 +1,7 @@
 import * as cp from 'child_process'
 import * as path from 'path'
 import * as vscode from 'vscode'
+import { warnNoCopilotModels } from './selectModel'
 
 // Minimal slice of the built-in vscode.git extension API that this extension uses.
 interface GitRepository {
@@ -30,80 +31,147 @@ export function stripCodeFences(text: string) {
   return (fenced ? fenced[1] : trimmed).trim()
 }
 
-export async function generateCommit(sourceControl?: { rootUri?: vscode.Uri }) {
-  return vscode.window.withProgress(
-    {
-      location: vscode.ProgressLocation.Notification,
-      title: 'Commit GPT',
-      cancellable: true,
-    },
-    async (progress, token) => {
-      progress.report({ increment: 0, message: 'Checking git status' })
+export interface PromptOptions {
+  style?: string
+  customPrompt?: string
+  hint?: string
+}
 
+// While streaming, a wrapping fence has no closing line yet, so drop just the opener.
+function stripOpeningFence(text: string) {
+  return text.replace(/^\s*```[\w-]*\n?/, '')
+}
+
+// Only one generation runs at a time: starting a new one cancels the previous.
+let currentRun: vscode.CancellationTokenSource | undefined
+
+// Drives which SCM title button shows: Generate when idle, Cancel while a run is in flight.
+function setGenerating(generating: boolean) {
+  Promise.resolve(vscode.commands.executeCommand('setContext', 'commit-gpt.generating', generating)).catch(() => undefined)
+}
+
+export function cancelGeneration() {
+  currentRun?.cancel()
+}
+
+export async function generateCommit(sourceControl?: { rootUri?: vscode.Uri }, options: { hint?: string } = {}) {
+  currentRun?.cancel()
+  const run = new vscode.CancellationTokenSource()
+  currentRun = run
+  const token = run.token
+  setGenerating(true)
+
+  let report: (message: string) => void = () => undefined
+
+  const work = (async () => {
+    try {
+      const repository = await resolveRepository(sourceControl)
+      if (!repository) {
+        vscode.window.showWarningMessage('Commit GPT: no git repository found in the workspace.')
+        return
+      }
+      const cwd = repository.rootUri.fsPath
+
+      // Invoked from the Command Palette, the result would land in a view the user can't see.
+      if (!sourceControl) {
+        await Promise.resolve(vscode.commands.executeCommand('workbench.view.scm')).catch(() => undefined)
+      }
+
+      report('Reading staged changes…')
+      const stagedFiles = (await execGit(['diff', '--cached', '--name-only', '-z'], cwd)).split('\0').filter(Boolean)
+      if (stagedFiles.length === 0) {
+        await reportNothingStaged(cwd)
+        return
+      }
+      // Skip lockfiles/generated files, unless that's all there is (e.g. a dependency bump).
+      const relevantFiles = stagedFiles.filter(file => !isExcludedFile(file))
+      const diff = await execGit(['diff', '--cached', '--', ...(relevantFiles.length ? relevantFiles : stagedFiles)], cwd)
+
+      const config = vscode.workspace.getConfiguration()
+      const promptOptions: PromptOptions = {
+        style: config.get<string>('commit-gpt.style'),
+        customPrompt: config.get<string>('commit-gpt.customPrompt'),
+        hint: options.hint?.trim(),
+      }
+
+      const configuredFamily = config.get<string>('commit-gpt.model')
+      let models = configuredFamily ? await vscode.lm.selectChatModels({ vendor: 'copilot', family: configuredFamily }) : []
+      if (models.length === 0) {
+        models = await vscode.lm.selectChatModels({ vendor: 'copilot' })
+      }
+      if (models.length === 0) {
+        warnNoCopilotModels()
+        return
+      }
+      const model = models[0]
+      report(`Asking ${model.name}…`)
+
+      const { prompt, truncated } = await fitPromptToModel(model, diff, promptOptions, token)
+      if (truncated) {
+        vscode.window.showWarningMessage('Commit GPT: the staged diff was too large for the model and was truncated.')
+      }
+
+      report('Writing commit message…')
+      const messages = [vscode.LanguageModelChatMessage.User(prompt)]
+      const previousMessage = repository.inputBox.value
       try {
-        const repository = await resolveRepository(sourceControl)
-        if (!repository) {
-          return vscode.window.showWarningMessage('No git repository found in the workspace')
+        const chatResponse = await model.sendRequest(messages, {}, token)
+        let responseText = ''
+        for await (const fragment of chatResponse.text) {
+          responseText += fragment
+          // Stream into the input box as the model responds.
+          repository.inputBox.value = stripCodeFences(stripOpeningFence(responseText))
         }
-        const cwd = repository.rootUri.fsPath
-
-        progress.report({ increment: 10, message: 'Generating git diff' })
-        const stagedFiles = (await execGit(['diff', '--cached', '--name-only', '-z'], cwd))
-          .split('\0')
-          .filter(file => file && !isExcludedFile(file))
-
-        if (stagedFiles.length === 0) {
-          progress.report({ increment: 100, message: 'No files changed' })
-          vscode.window.showWarningMessage('No files changed, stage your changes and try again')
+        repository.inputBox.value = stripCodeFences(responseText)
+      } catch (err) {
+        // Cancelled by a newer run: that run owns the input box now.
+        if (token.isCancellationRequested) {
+          if (currentRun === run) {
+            repository.inputBox.value = previousMessage
+          }
           return
         }
-
-        const diff = await execGit(['diff', '--cached', '--', ...stagedFiles], cwd)
-
-        const configuredFamily = vscode.workspace.getConfiguration().get<string>('commit-gpt.model')
-        let models = configuredFamily
-          ? await vscode.lm.selectChatModels({ vendor: 'copilot', family: configuredFamily })
-          : []
-        if (models.length === 0) {
-          models = await vscode.lm.selectChatModels({ vendor: 'copilot' })
+        // Don't leave a half-written message behind.
+        repository.inputBox.value = previousMessage
+        if (err instanceof vscode.LanguageModelError) {
+          vscode.window.showErrorMessage(`Commit GPT: ${err.message}`)
+          return
         }
-        if (models.length === 0) {
-          return vscode.window.showWarningMessage(
-            'No Copilot chat models available. Make sure GitHub Copilot is installed and you are signed in.'
-          )
-        }
-        const model = models[0]
-
-        progress.report({ increment: 30, message: 'Generating prompt' })
-        const { prompt, truncated } = await fitPromptToModel(model, diff, token)
-        if (truncated) {
-          vscode.window.showWarningMessage('Commit GPT: the staged diff was too large for the model and was truncated.')
-        }
-
-        progress.report({ increment: 50, message: 'Generating commit message' })
-        const messages = [vscode.LanguageModelChatMessage.User(prompt)]
-        try {
-          const chatResponse = await model.sendRequest(messages, {}, token)
-          let responseText = ''
-          for await (const fragment of chatResponse.text) {
-            responseText += fragment
-          }
-          repository.inputBox.value = stripCodeFences(responseText)
-        } catch (err) {
-          if (token.isCancellationRequested) {
-            return
-          }
-          if (err instanceof vscode.LanguageModelError) {
-            return vscode.window.showErrorMessage(`Commit GPT: ${err.message}`)
-          }
-          throw err
-        }
-
-        progress.report({ increment: 100, message: 'Commit message generated' })
-      } catch (error: any) {
-        vscode.window.showErrorMessage(error.message)
+        throw err
       }
+    } catch (error: any) {
+      vscode.window.showErrorMessage(`Commit GPT: ${error.message}`)
+    } finally {
+      if (currentRun === run) {
+        currentRun = undefined
+        setGenerating(false)
+      }
+      run.dispose()
     }
+  })()
+
+  // Two indicators: a bar in the Source Control view next to the message box, and a notification at the
+  // bottom right with a Cancel button. Both end when the run does.
+  await Promise.all([
+    vscode.window.withProgress({ location: vscode.ProgressLocation.SourceControl }, () => work),
+    vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'Commit GPT', cancellable: true },
+      async (progress, notificationToken) => {
+        report = message => progress.report({ message })
+        notificationToken.onCancellationRequested(() => run.cancel())
+        await work
+      }
+    ),
+  ])
+}
+
+// Nothing staged: say why and stop. Staging is left to the user.
+async function reportNothingStaged(cwd: string) {
+  const hasChanges = (await execGit(['status', '--porcelain', '-z'], cwd).catch(() => '')).length > 0
+  vscode.window.showInformationMessage(
+    hasChanges
+      ? 'Commit GPT: nothing is staged. Your changes are unstaged, so stage them first.'
+      : 'Commit GPT: there are no changes to commit.'
   )
 }
 
@@ -130,10 +198,15 @@ async function resolveRepository(sourceControl?: { rootUri?: vscode.Uri }) {
   return git.repositories[0]
 }
 
-async function fitPromptToModel(model: vscode.LanguageModelChat, diff: string, token: vscode.CancellationToken) {
+async function fitPromptToModel(
+  model: vscode.LanguageModelChat,
+  diff: string,
+  options: PromptOptions,
+  token: vscode.CancellationToken
+) {
   const budget = Math.floor(model.maxInputTokens * INPUT_TOKEN_BUDGET_RATIO)
   let changes = diff
-  let prompt = buildPrompt(changes)
+  let prompt = buildPrompt(changes, options)
   let tokens = await model.countTokens(prompt, token)
   let truncated = false
 
@@ -141,13 +214,73 @@ async function fitPromptToModel(model: vscode.LanguageModelChat, diff: string, t
   for (let attempt = 0; tokens > budget && attempt < 5; attempt++) {
     truncated = true
     changes = changes.slice(0, Math.floor((changes.length * budget * 0.95) / tokens))
-    prompt = buildPrompt(`${changes}\n[diff truncated]`)
+    prompt = buildPrompt(`${changes}\n[diff truncated]`, options)
     tokens = await model.countTokens(prompt, token)
   }
   return { prompt, truncated }
 }
 
-function buildPrompt(changes: string) {
+export function buildPrompt(changes: string, { style, customPrompt, hint }: PromptOptions = {}) {
+  const base = customPrompt?.trim() ? fillTemplate(customPrompt, changes) : stylePrompt(style, changes)
+  return hint ? `${base}\nAdditional instructions from the user (follow these): ${hint}\n` : base
+}
+
+function fillTemplate(template: string, changes: string) {
+  // Function replacer so `$` sequences in the diff are not treated as replacement patterns.
+  return template.includes('{{diff}}')
+    ? template.replace('{{diff}}', () => changes)
+    : `${template}\n\nHere are the changes:\n\`\`\`\n${changes}\n\`\`\`\n`
+}
+
+function stylePrompt(style: string | undefined, changes: string) {
+  switch (style) {
+    case 'gitmoji':
+      return gitmojiPrompt(changes)
+    case 'plain':
+      return plainPrompt(changes)
+    default:
+      return conventionalPrompt(changes)
+  }
+}
+
+function gitmojiPrompt(changes: string) {
+  return `As a software developer, your task is to generate a concise, informative commit message in gitmoji style:
+
+<emoji> <subject>
+
+[optional body]
+
+Here are the changes:
+\`\`\`
+${changes}
+\`\`\`
+
+Guidelines:
+1. Start with one gitmoji that fits the change (e.g. ✨ new feature, 🐛 bug fix, 📝 docs, ♻️ refactor, ✅ tests, 🔧 config, 🔥 removal).
+2. Subject: short, imperative mood, capitalized, no trailing period, whole first line under 50 characters.
+3. Body: only if necessary. Wrap at 72 characters. Explain what and why, not how.
+
+Respond with only the commit message text - no preamble, no explanation, and no Markdown code fences.
+`
+}
+
+function plainPrompt(changes: string) {
+  return `As a software developer, your task is to generate a concise, informative commit message.
+
+Here are the changes:
+\`\`\`
+${changes}
+\`\`\`
+
+Guidelines:
+1. First line: short, imperative-mood summary, capitalized, no trailing period, under 50 characters.
+2. Body: only if necessary, separated by a blank line and wrapped at 72 characters. Explain what and why, not how.
+
+Respond with only the commit message text - no preamble, no explanation, and no Markdown code fences.
+`
+}
+
+function conventionalPrompt(changes: string) {
   return `As a software developer, your task is to generate a concise, informative commit message using this format:
 
 <type>(<scope>): <subject>

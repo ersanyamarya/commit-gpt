@@ -36,11 +36,16 @@ Commit GPT is a Visual Studio Code extension that generates commit messages usin
    - Stage your changes in Git.
    - Open the Command Palette.
    - Type `Commit GPT: Generate Commit Message` and press Enter.
-   - The generated commit message will be set in the commit message area of the Source Control tab.
+   - Or click the ✨ button in the Source Control title bar. The message streams into the commit box as it is written.
+   - Nothing staged? Commit GPT offers to stage everything and generate in one click.
+
+3. **Not quite right?** Run `Commit GPT: Regenerate Commit Message with Hint…` (also in the Source Control `…` menu) and say what to change, e.g. "make it shorter" or "mention ABC-123".
 
 ## Configuration
 
-- **`commit-gpt.model`**: The Copilot chat model family used to generate commit messages. Set this using the `commit-gpt.selectModel` command or directly in your VS Code settings.
+- **`commit-gpt.style`**: `conventional` (default), `gitmoji`, or `plain`.
+- **`commit-gpt.model`**: The Copilot chat model family used to generate commit messages. Set this using the `Commit GPT: Select Chat Model…` command or directly in your VS Code settings. Empty means the first available model.
+- **`commit-gpt.customPrompt`**: Your own prompt template. Use `{{diff}}` where the staged diff should go. Overrides `style`.
 
 ## Known Issues
 

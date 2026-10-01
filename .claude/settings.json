@@ -90,8 +90,15 @@
       }
     ]
   },
-  "footerLinksRegexes": ["graft/[\\w./-]+\\.md"],
+  "footerLinksRegexes": [
+    "graft/[\\w./-]+\\.md"
+  ],
   "permissions": {
-    "allow": ["Bash(graft:*)", "Bash(npx graft:*)", "Bash(graft-dev:*)", "Bash(node dist/cli.js:*)"]
+    "allow": [
+      "Bash(graft:*)",
+      "Bash(npx graft:*)",
+      "Bash(graft-dev:*)",
+      "Bash(node dist/cli.js:*)"
+    ]
   }
 }

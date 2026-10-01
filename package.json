@@ -32,32 +32,90 @@
       "scm/title": [
         {
           "command": "commit-gpt.generateCommit",
-          "when": "scmProvider == git",
+          "when": "scmProvider == git && !commit-gpt.generating",
           "group": "navigation"
+        },
+        {
+          "command": "commit-gpt.cancelGeneration",
+          "when": "scmProvider == git && commit-gpt.generating",
+          "group": "navigation"
+        },
+        {
+          "command": "commit-gpt.regenerateCommit",
+          "when": "scmProvider == git",
+          "group": "1_commit-gpt@1"
+        },
+        {
+          "command": "commit-gpt.selectModel",
+          "when": "scmProvider == git",
+          "group": "1_commit-gpt@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "commit-gpt.cancelGeneration",
+          "when": "commit-gpt.generating"
         }
       ]
     },
     "commands": [
       {
         "command": "commit-gpt.generateCommit",
-        "title": "Commit GPT: Generate commit message",
-        "icon": {
-          "dark": "assets/images/logo.png",
-          "light": "assets/images/logo.png"
-        }
+        "title": "Generate Commit Message",
+        "category": "Commit GPT",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "commit-gpt.cancelGeneration",
+        "title": "Cancel Commit Message Generation",
+        "category": "Commit GPT",
+        "icon": "$(debug-stop)",
+        "enablement": "commit-gpt.generating"
+      },
+      {
+        "command": "commit-gpt.regenerateCommit",
+        "title": "Regenerate Commit Message with Hint…",
+        "category": "Commit GPT",
+        "icon": "$(comment-discussion)"
       },
       {
         "command": "commit-gpt.selectModel",
-        "title": "Commit GPT: Select Chat Model"
+        "title": "Select Chat Model…",
+        "category": "Commit GPT",
+        "icon": "$(settings-gear)"
       }
     ],
     "configuration": {
       "title": "Commit GPT",
       "properties": {
+        "commit-gpt.style": {
+          "type": "string",
+          "order": 1,
+          "enum": [
+            "conventional",
+            "gitmoji",
+            "plain"
+          ],
+          "enumDescriptions": [
+            "type(scope): Subject, e.g. feat(auth): Add OAuth login",
+            "An emoji followed by the subject, e.g. ✨ Add OAuth login",
+            "A plain, imperative summary line with an optional body"
+          ],
+          "default": "conventional",
+          "markdownDescription": "Commit message style. Ignored when `#commit-gpt.customPrompt#` is set."
+        },
         "commit-gpt.model": {
           "type": "string",
+          "order": 2,
           "default": "",
-          "description": "The Copilot chat model family used to generate commit messages, set via the \"Commit GPT: Select Chat Model\" command. Falls back to any available Copilot model if unset."
+          "markdownDescription": "Copilot chat model family used to write commit messages. Leave empty to use the first available model, or pick one with **Commit GPT: Select Chat Model**."
+        },
+        "commit-gpt.customPrompt": {
+          "type": "string",
+          "order": 3,
+          "default": "",
+          "editPresentation": "multilineText",
+          "markdownDescription": "Your own prompt template. Put `{{diff}}` where the staged diff should go (it is appended if missing). Overrides `#commit-gpt.style#`."
         }
       }
     }
