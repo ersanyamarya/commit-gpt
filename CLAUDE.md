@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Commit GPT is a VS Code extension that generates a commit message from staged git changes using VS Code's Language Model API (`vscode.lm`), routed through whichever GitHub Copilot chat model the user has access to, then writes the result into the Source Control input box. No separate API key is needed — access is via the user's own Copilot entitlement.
+Commit GPT is a VS Code extension that generates a commit message from staged git changes using VS Code's Language Model API (`vscode.lm`), routed through whichever GitHub Copilot chat model the user has access to, then writes the result into the Source Control input box. Default needs no API key (user's own Copilot entitlement). Setting `commit-gpt.provider` to `openai` instead uses an OpenAI-compatible endpoint (`commit-gpt.openai.baseUrl`/`model`, key in SecretStorage via `commit-gpt.setOpenAIApiKey`); there is deliberately no fallback between providers.
 
 ## Commands
 
@@ -30,6 +30,7 @@ The Mocha tests live in `src/test/generateCommit.test.ts` (sinon-stubbed `vscode
 ## Architecture
 
 - `src/extension.ts` — activation entry point. Registers two commands: `commit-gpt.generateCommit` and `commit-gpt.selectModel`.
+- `src/openai.ts` — OpenAI-compatible client: SecretStorage key helpers, settings reader, and `streamOpenAIChat` (fetch + SSE, abortable via the cancellation token). `generateCommit.ts` picks a `Backend` (Copilot or OpenAI) from `commit-gpt.provider`.
 - `src/selectModel.ts` — `selectModel()` lists available Copilot chat models via `vscode.lm.selectChatModels({ vendor: 'copilot' })`, lets the user pick one via `showQuickPick`, and persists the chosen model's `family` to the `commit-gpt.model` global setting.
 - `src/generateCommit.ts` — the feature entry point is `generateCommit(sourceControl?)` (the SCM title button passes the clicked `SourceControl`; the command palette passes nothing):
   1. `resolveRepository()` picks the target repo from the `vscode.git` API (`getAPI(1)`, activating the extension if needed): the clicked repo, else the active editor's repo, else the first workspace folder's repo, else `repositories[0]`.

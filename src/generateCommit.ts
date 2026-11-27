@@ -1,6 +1,7 @@
 import * as cp from 'child_process'
 import * as path from 'path'
 import * as vscode from 'vscode'
+import { estimateTokens, getOpenAIApiKey, readOpenAISettings, requiresApiKey, streamOpenAIChat } from './openai'
 import { warnNoCopilotModels } from './selectModel'
 
 // Minimal slice of the built-in vscode.git extension API that this extension uses.
@@ -94,30 +95,25 @@ export async function generateCommit(sourceControl?: { rootUri?: vscode.Uri }, o
         hint: options.hint?.trim(),
       }
 
-      const configuredFamily = config.get<string>('commit-gpt.model')
-      let models = configuredFamily ? await vscode.lm.selectChatModels({ vendor: 'copilot', family: configuredFamily }) : []
-      if (models.length === 0) {
-        models = await vscode.lm.selectChatModels({ vendor: 'copilot' })
-      }
-      if (models.length === 0) {
-        warnNoCopilotModels()
+      const backend =
+        config.get<string>('commit-gpt.provider') === 'openai'
+          ? await openAIBackend(config, token)
+          : await copilotBackend(config, token)
+      if (!backend) {
         return
       }
-      const model = models[0]
-      report(`Asking ${model.name}…`)
+      report(`Asking ${backend.name}…`)
 
-      const { prompt, truncated } = await fitPromptToModel(model, diff, promptOptions, token)
+      const { prompt, truncated } = await fitPrompt(backend, diff, promptOptions)
       if (truncated) {
         vscode.window.showWarningMessage('Commit GPT: the staged diff was too large for the model and was truncated.')
       }
 
       report('Writing commit message…')
-      const messages = [vscode.LanguageModelChatMessage.User(prompt)]
       const previousMessage = repository.inputBox.value
       try {
-        const chatResponse = await model.sendRequest(messages, {}, token)
         let responseText = ''
-        for await (const fragment of chatResponse.text) {
+        for await (const fragment of backend.stream(prompt)) {
           responseText += fragment
           // Stream into the input box as the model responds.
           repository.inputBox.value = stripCodeFences(stripOpeningFence(responseText))
@@ -198,16 +194,77 @@ async function resolveRepository(sourceControl?: { rootUri?: vscode.Uri }) {
   return git.repositories[0]
 }
 
-async function fitPromptToModel(
-  model: vscode.LanguageModelChat,
-  diff: string,
-  options: PromptOptions,
-  token: vscode.CancellationToken
-) {
-  const budget = Math.floor(model.maxInputTokens * INPUT_TOKEN_BUDGET_RATIO)
+// One text-generation backend (Copilot or an OpenAI-compatible endpoint).
+interface Backend {
+  name: string
+  maxInputTokens: number
+  countTokens(text: string): Promise<number>
+  stream(prompt: string): AsyncIterable<string>
+}
+
+async function copilotBackend(config: vscode.WorkspaceConfiguration, token: vscode.CancellationToken) {
+  const configuredFamily = config.get<string>('commit-gpt.model')
+  let models = configuredFamily ? await vscode.lm.selectChatModels({ vendor: 'copilot', family: configuredFamily }) : []
+  if (models.length === 0) {
+    models = await vscode.lm.selectChatModels({ vendor: 'copilot' })
+  }
+  if (models.length === 0) {
+    warnNoCopilotModels()
+    return undefined
+  }
+  const model = models[0]
+  const backend: Backend = {
+    name: model.name,
+    maxInputTokens: model.maxInputTokens,
+    countTokens: text => Promise.resolve(model.countTokens(text, token)),
+    async *stream(prompt) {
+      const response = await model.sendRequest([vscode.LanguageModelChatMessage.User(prompt)], {}, token)
+      yield* response.text
+    },
+  }
+  return backend
+}
+
+// No fallback to Copilot: if OpenAI is selected but incomplete, say what is missing.
+async function openAIBackend(config: vscode.WorkspaceConfiguration, token: vscode.CancellationToken) {
+  const { baseUrl, model, maxInputTokens } = readOpenAISettings(config)
+  const apiKey = await getOpenAIApiKey()
+
+  const missing = [
+    !model && 'a model (commit-gpt.openai.model)',
+    !apiKey && requiresApiKey(baseUrl) && 'an API key',
+  ].filter(Boolean)
+  if (missing.length > 0) {
+    const setKey = 'Set API Key'
+    const openSettings = 'Open Settings'
+    const choice = await vscode.window.showErrorMessage(
+      `Commit GPT: the OpenAI provider needs ${missing.join(' and ')}.`,
+      setKey,
+      openSettings
+    )
+    if (choice === setKey) {
+      await vscode.commands.executeCommand('commit-gpt.setOpenAIApiKey')
+    } else if (choice === openSettings) {
+      await vscode.commands.executeCommand('workbench.action.openSettings', 'commit-gpt.openai')
+    }
+    return undefined
+  }
+
+  const settings = { baseUrl, model, apiKey }
+  const backend: Backend = {
+    name: model,
+    maxInputTokens,
+    countTokens: async text => estimateTokens(text),
+    stream: prompt => streamOpenAIChat(settings, prompt, token),
+  }
+  return backend
+}
+
+async function fitPrompt(backend: Backend, diff: string, options: PromptOptions) {
+  const budget = Math.floor(backend.maxInputTokens * INPUT_TOKEN_BUDGET_RATIO)
   let changes = diff
   let prompt = buildPrompt(changes, options)
-  let tokens = await model.countTokens(prompt, token)
+  let tokens = await backend.countTokens(prompt)
   let truncated = false
 
   // Token counts aren't linear in characters, so shrink proportionally and re-count a few times.
@@ -215,7 +272,7 @@ async function fitPromptToModel(
     truncated = true
     changes = changes.slice(0, Math.floor((changes.length * budget * 0.95) / tokens))
     prompt = buildPrompt(`${changes}\n[diff truncated]`, options)
-    tokens = await model.countTokens(prompt, token)
+    tokens = await backend.countTokens(prompt)
   }
   return { prompt, truncated }
 }

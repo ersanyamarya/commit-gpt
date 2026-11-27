@@ -14,7 +14,29 @@ export function warnNoCopilotModels() {
     )
 }
 
+// Many OpenAI-compatible endpoints can't list models, so the name is typed in.
+async function selectOpenAIModel() {
+  const current = vscode.workspace.getConfiguration().get<string>('commit-gpt.openai.model') || ''
+  const model = await vscode.window.showInputBox({
+    title: 'Commit GPT: OpenAI Model',
+    prompt: 'Model name sent to the OpenAI-compatible endpoint',
+    placeHolder: 'e.g. gpt-4o-mini',
+    value: current,
+    ignoreFocusOut: true,
+  })
+  if (model === undefined) {
+    return
+  }
+  await vscode.workspace
+    .getConfiguration()
+    .update('commit-gpt.openai.model', model.trim(), vscode.ConfigurationTarget.Global)
+  vscode.window.setStatusBarMessage(`Commit GPT: using ${model.trim() || 'no model'} (OpenAI)`, 4000)
+}
+
 export async function selectModel() {
+  if (vscode.workspace.getConfiguration().get<string>('commit-gpt.provider') === 'openai') {
+    return selectOpenAIModel()
+  }
   const models = await vscode.lm.selectChatModels({ vendor: 'copilot' })
   if (models.length === 0) {
     return warnNoCopilotModels()

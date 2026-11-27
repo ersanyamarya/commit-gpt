@@ -151,6 +151,20 @@ suite('generateCommit', function () {
     assert(mockLm.selectChatModels.notCalled)
   })
 
+  test('should not fall back to Copilot when the OpenAI provider is missing its key', async function () {
+    stubGit(['src/app.ts'], '+added line')
+    mockWorkspace.getConfiguration = sinon.fake.returns({
+      get: (key: string) => (key === 'commit-gpt.provider' ? 'openai' : key === 'commit-gpt.openai.model' ? 'gpt-x' : undefined),
+    })
+
+    await generateCommit()
+
+    assert(mockWindow.showErrorMessage.calledOnceWithMatch(/OpenAI provider needs an API key/))
+    assert(mockLm.selectChatModels.notCalled)
+    assert.strictEqual(inputBox.value, '')
+    mockWorkspace.getConfiguration = sinon.fake.returns({ get: sinon.fake.returns(undefined) })
+  })
+
   test('should cancel an in-flight generation and restore the input box', async function () {
     stubGit(['src/app.ts'], '+added line')
     inputBox.value = 'my draft'

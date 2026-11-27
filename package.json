@@ -2,7 +2,7 @@
   "name": "commit-gpt",
   "displayName": "Commit GPT",
   "description": "Generates well formatted commit messages using generative AI",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "publisher": "ersanyamarya",
   "author": "Sanyam Arya <er.sanyam.arya@gmail.com>",
   "icon": "assets/images/logo.png",
@@ -86,6 +86,11 @@
         "title": "Select Chat Model…",
         "category": "Commit GPT",
         "icon": "$(settings-gear)"
+      },
+      {
+        "command": "commit-gpt.setOpenAIApiKey",
+        "title": "Set OpenAI API Key…",
+        "category": "Commit GPT"
       }
     ],
     "configuration": {
@@ -107,15 +112,48 @@
           "default": "conventional",
           "markdownDescription": "Commit message style. Ignored when `#commit-gpt.customPrompt#` is set."
         },
-        "commit-gpt.model": {
+        "commit-gpt.provider": {
           "type": "string",
           "order": 2,
+          "enum": [
+            "copilot",
+            "openai"
+          ],
+          "enumDescriptions": [
+            "GitHub Copilot chat models (default, no API key needed)",
+            "An OpenAI-compatible endpoint. Uses the `commit-gpt.openai.*` settings and the key from **Commit GPT: Set OpenAI API Key**. Never falls back to Copilot."
+          ],
+          "default": "copilot",
+          "markdownDescription": "Where commit messages are generated."
+        },
+        "commit-gpt.model": {
+          "type": "string",
+          "order": 3,
           "default": "",
-          "markdownDescription": "Copilot chat model family used to write commit messages. Leave empty to use the first available model, or pick one with **Commit GPT: Select Chat Model**."
+          "markdownDescription": "Copilot chat model family used to write commit messages. Leave empty to use the first available model, or pick one with **Commit GPT: Select Chat Model**. Used when `#commit-gpt.provider#` is `copilot`."
+        },
+        "commit-gpt.openai.baseUrl": {
+          "type": "string",
+          "order": 4,
+          "default": "https://api.openai.com/v1",
+          "markdownDescription": "Base URL of the OpenAI-compatible API (requests go to `<baseUrl>/chat/completions`). Used when `#commit-gpt.provider#` is `openai`."
+        },
+        "commit-gpt.openai.model": {
+          "type": "string",
+          "order": 5,
+          "default": "",
+          "markdownDescription": "Model name sent to the endpoint, e.g. `gpt-4o-mini`. Used when `#commit-gpt.provider#` is `openai`."
+        },
+        "commit-gpt.openai.maxInputTokens": {
+          "type": "number",
+          "order": 6,
+          "default": 100000,
+          "minimum": 1000,
+          "markdownDescription": "Context budget for the staged diff with the OpenAI provider. Larger diffs are truncated (estimated at ~4 characters per token)."
         },
         "commit-gpt.customPrompt": {
           "type": "string",
-          "order": 3,
+          "order": 7,
           "default": "",
           "editPresentation": "multilineText",
           "markdownDescription": "Your own prompt template. Put `{{diff}}` where the staged diff should go (it is appended if missing). Overrides `#commit-gpt.style#`."

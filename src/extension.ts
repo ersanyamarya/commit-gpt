@@ -1,5 +1,6 @@
 import * as vscode from 'vscode'
 import { cancelGeneration, generateCommit } from './generateCommit'
+import { initSecrets, setOpenAIApiKey } from './openai'
 import { selectModel } from './selectModel'
 
 export function activate(context: vscode.ExtensionContext) {
@@ -25,6 +26,9 @@ export function activate(context: vscode.ExtensionContext) {
   )
 
   let disposableCancel = vscode.commands.registerCommand('commit-gpt.cancelGeneration', cancelGeneration)
+
+  initSecrets(context.secrets)
+  context.subscriptions.push(vscode.commands.registerCommand('commit-gpt.setOpenAIApiKey', setOpenAIApiKey))
 
   context.subscriptions.push(disposableCancel)
   context.subscriptions.push(disposableGenerateCommit)
