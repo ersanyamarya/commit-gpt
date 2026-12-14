@@ -17,6 +17,8 @@ npm run lint             # eslint src/**/*.ts (flat config in eslint.config.js)
 npm run format           # prettier --write across the repo
 npm run compile-tests    # tsc -p . --outDir out (compiles src/test/** for Mocha)
 npm test                 # pretest (compile-tests + compile + lint) then downloads VS Code and runs the Mocha suite
+npm run brand            # draw docs/brand/logo, lockup and wordmark and the extension icons (assets/images/) from docs/brand/mark.svg
+npm run brand:check      # fail if a generated brand file drifts from the mark
 npm run vsce:package      # build a .vsix locally (no publish)
 npm run vsce:install-local # build a .vsix and install it into your own VS Code
 npm run vsce:login        # one-time: store a Marketplace PAT for publisher ersanyamarya

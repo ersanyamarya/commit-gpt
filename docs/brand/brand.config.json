@@ -1,0 +1,9 @@
+{
+  "colors": {
+    "accent": "accent",
+    "ink": "ink"
+  },
+  "font": "sans",
+  "mark": "mark.svg",
+  "name": "Commit GPT"
+}
