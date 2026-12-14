@@ -49,8 +49,8 @@
 			"written": "64cfab48b6c9e16332eba5ce2b349736ee2ada17dc3fd0e6c165f513186f8732"
 		},
 		"tools/image-gen-tools/brand.ts": {
-			"source": "64cf504ea29c371ce32b051c8e03cd9eadbdbaad91b47ff51dcbaba3abb9d83c",
-			"written": "64cf504ea29c371ce32b051c8e03cd9eadbdbaad91b47ff51dcbaba3abb9d83c"
+			"source": "fd09d9990721810e90bf9b30af7c2fd7ba7ed69602285013224d696dbd2c6347",
+			"written": "fd09d9990721810e90bf9b30af7c2fd7ba7ed69602285013224d696dbd2c6347"
 		},
 		"tools/image-gen-tools/capture.ts": {
 			"source": "26906cb2a46e1c971c0e2b6392ef2a9dfcc90064a6eb61add5ed421c74f23aa0",
@@ -68,37 +68,41 @@
 			"source": "2d4371cd6a79bb2df35cdbea9c1ca2f6cd0501f3df943d8d4ad1d2ebc428da54",
 			"written": "2d4371cd6a79bb2df35cdbea9c1ca2f6cd0501f3df943d8d4ad1d2ebc428da54"
 		},
+		"tools/image-gen-tools/lib/brand/banner.ts": {
+			"source": "9ad6224116a0d7ca4de46d8b0db29b3d69679bca14e7eddc7f7944599d62ab9e",
+			"written": "9ad6224116a0d7ca4de46d8b0db29b3d69679bca14e7eddc7f7944599d62ab9e"
+		},
 		"tools/image-gen-tools/lib/brand/config.ts": {
-			"source": "7c34311e0720a46ee8f4cae1c5405d97f15f0c8feebf36c3362c622755451700",
-			"written": "7c34311e0720a46ee8f4cae1c5405d97f15f0c8feebf36c3362c622755451700"
+			"source": "fcb8fb06ec4e70de4fccc8cb556bb05c489eaa2756879dfffeff465beba85e5d",
+			"written": "fcb8fb06ec4e70de4fccc8cb556bb05c489eaa2756879dfffeff465beba85e5d"
 		},
 		"tools/image-gen-tools/lib/brand/favicons.ts": {
-			"source": "b4d54382af6bdf85df8fc5fa7bb4583c6743c62c54e95704e44302a5449568ce",
-			"written": "b4d54382af6bdf85df8fc5fa7bb4583c6743c62c54e95704e44302a5449568ce"
+			"source": "7238ecd55adc3df1883c86ac226428299a037d7119f993118485b220f44f84e6",
+			"written": "7238ecd55adc3df1883c86ac226428299a037d7119f993118485b220f44f84e6"
 		},
 		"tools/image-gen-tools/lib/brand/identity.ts": {
-			"source": "420aca2baf621260284425ba634583d2bad9884bc67d89cdc0709ccaef5977bd",
-			"written": "420aca2baf621260284425ba634583d2bad9884bc67d89cdc0709ccaef5977bd"
+			"source": "078312d1cbd6ba3cb1469e449561f5c6786d1317ab0defb65520b23f873e08cf",
+			"written": "078312d1cbd6ba3cb1469e449561f5c6786d1317ab0defb65520b23f873e08cf"
 		},
 		"tools/image-gen-tools/lib/brand/lockup.ts": {
-			"source": "9bada2a56c92876e04db1287d49a71b93b4d57e4b4d901a0212e4f69bad49fe7",
-			"written": "9bada2a56c92876e04db1287d49a71b93b4d57e4b4d901a0212e4f69bad49fe7"
+			"source": "5ec3b3887f65cd84c239b807e9e411cf07728ebc03fb5b312e27ab2c3d074f5c",
+			"written": "5ec3b3887f65cd84c239b807e9e411cf07728ebc03fb5b312e27ab2c3d074f5c"
 		},
 		"tools/image-gen-tools/lib/brand/mark.ts": {
-			"source": "9f693b4791e7d867a23cd8ba300f675baddcc28e994d9e62222ace3495490b8f",
-			"written": "9f693b4791e7d867a23cd8ba300f675baddcc28e994d9e62222ace3495490b8f"
+			"source": "5a36d7b4137ea0d155de31470f02d2777ef3460efe2798969810829eb9f5842b",
+			"written": "5a36d7b4137ea0d155de31470f02d2777ef3460efe2798969810829eb9f5842b"
 		},
 		"tools/image-gen-tools/lib/brand/react.ts": {
-			"source": "8a7a7ab5960e5effb28302c21dfb9eaa5d2f7ef8ddc0f4b1e99b231a163e6e47",
-			"written": "8a7a7ab5960e5effb28302c21dfb9eaa5d2f7ef8ddc0f4b1e99b231a163e6e47"
+			"source": "e97ed7cc1f9b16781e2c0fe604f0b449b62bb89f693e6c355c07cd6c39ddb433",
+			"written": "e97ed7cc1f9b16781e2c0fe604f0b449b62bb89f693e6c355c07cd6c39ddb433"
 		},
 		"tools/image-gen-tools/lib/brand/share-card.ts": {
-			"source": "95b33c99ea1194095e30511ca4a0e8ce8fdab37577c4945b6b22a7d545150676",
-			"written": "95b33c99ea1194095e30511ca4a0e8ce8fdab37577c4945b6b22a7d545150676"
+			"source": "45de8b274facc8a0d22cafec4440c98a371ada327f640c33934165b9db3e130e",
+			"written": "45de8b274facc8a0d22cafec4440c98a371ada327f640c33934165b9db3e130e"
 		},
 		"tools/image-gen-tools/lib/brand/targets.ts": {
-			"source": "79bdd33ff358ed22b1e9dab7e1af5ffd90506c23971865ad95f622e295691224",
-			"written": "79bdd33ff358ed22b1e9dab7e1af5ffd90506c23971865ad95f622e295691224"
+			"source": "62587996ecc43db80056feaf2cd26ea9c3c672c82e97030412314a0aa3c66a20",
+			"written": "62587996ecc43db80056feaf2cd26ea9c3c672c82e97030412314a0aa3c66a20"
 		},
 		"tools/image-gen-tools/lib/brand/types.ts": {
 			"source": "a67b84ca15f95c388816996310996f07b17362725d96a2ebac89367da8df9192",
@@ -185,5 +189,5 @@
 			"written": "5692f0776a8d519853813422e1f9d85d73a25e791f55564a7fd4b043129a74f7"
 		}
 	},
-	"stackCommit": "f6766395e264cece62a5f0494b67e3f1ce38cb47"
+	"stackCommit": "8c12736c292243d36df8388844522d8941d3668a"
 }

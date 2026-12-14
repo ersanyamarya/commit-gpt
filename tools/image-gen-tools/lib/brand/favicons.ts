@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import type { MarkColors } from "./mark.ts";
 import { markBody, markViewBox, recolor } from "./mark.ts";
 import type { Output } from "./types.ts";
 
@@ -12,7 +13,7 @@ const TILE = 96;
 const TILE_RADIUS = 20;
 const MARK_SHARE = 0.64;
 
-export type FaviconColors = { readonly accent: string; readonly background: string; readonly ink: string };
+export type FaviconColors = MarkColors & { readonly background: string };
 
 /** The mark centred on a square ground, 96 units wide. `radius` rounds the corners (0 for iOS, which rounds its own). */
 const tileSvg = (mark: string, colors: FaviconColors, title: string, radius: number): string => {

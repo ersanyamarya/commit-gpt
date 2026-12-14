@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import opentype from "opentype.js";
 import type { Identity } from "./identity.ts";
+import type { MarkColors } from "./mark.ts";
 import { markBody, markViewBox, swapFills } from "./mark.ts";
 
 const WHITESPACE = /\s+/u;
@@ -62,9 +63,11 @@ export const buildLockup = (identity: Identity): Lockup => {
 	}
 	const font = parseFont(identity.fontFile);
 	const words = identity.name.split(" ");
-	const accentWord = words.pop() ?? "";
+	const accentWord = identity.accentName ? (words.pop() ?? "") : "";
 	const nameX = HEIGHT + GAP;
-	const lead = outline(font, words.length > 0 ? `${words.join(" ")} ` : "", nameX);
+	const leadWords = words.length > 0 ? `${words.join(" ")} ` : "";
+	const leadText = identity.accentName ? leadWords : identity.name;
+	const lead = outline(font, leadText, nameX);
 	const accent = outline(font, accentWord, lead.end);
 	const body = markBody(identity.mark);
 	return {
@@ -79,18 +82,34 @@ export const buildLockup = (identity: Identity): Lockup => {
 	};
 };
 
-/** docs/brand/lockup.svg: classes for the two colours, switching to the dark palette with the viewer's colour scheme. */
+/** The fill rules of the optional roles a palette defines, one per line. */
+const extraRules = (tone: Identity["light"], indent: string): string =>
+	[
+		tone.secondary && `${indent}.secondary { fill: ${tone.secondary}; }`,
+		tone.tertiary && `${indent}.tertiary { fill: ${tone.tertiary}; }`,
+	]
+		.filter(Boolean)
+		.map((line) => `\n${line}`)
+		.join("");
+
+/** docs/brand/lockup.svg: classes for the colours, switching to the dark palette with the viewer's colour scheme. */
 export const lockupSvg = (identity: Identity, lockup: Lockup): string => {
 	const { dark, light, name } = identity;
-	const body = swapFills(lockup.body, 'class="ink"', 'class="signal"');
+	const body = swapFills(
+		lockup.body,
+		'class="ink"',
+		'class="signal"',
+		light.secondary && 'class="secondary"',
+		light.tertiary && 'class="tertiary"'
+	);
 	return `<svg aria-label="${name}" role="img" viewBox="0 0 ${lockup.width} ${lockup.height}" xmlns="http://www.w3.org/2000/svg">
 	<title>${name}</title>
 	<style>
 		.ink { fill: ${light.ink}; }
-		.signal { fill: ${light.accent}; }
+		.signal { fill: ${light.accent}; }${extraRules(light, "\t\t")}
 		@media (prefers-color-scheme: dark) {
 			.ink { fill: ${dark.ink}; }
-			.signal { fill: ${dark.accent}; }
+			.signal { fill: ${dark.accent}; }${extraRules(dark, "\t\t\t")}
 		}
 	</style>
 	${body}
@@ -101,8 +120,14 @@ export const lockupSvg = (identity: Identity, lockup: Lockup): string => {
 };
 
 /** The lockup with explicit fills, for places that cannot use the classes (a rendered card, a component). */
-export const lockupInline = (lockup: Lockup, colors: { readonly accent: string; readonly ink: string }): string => {
-	const body = swapFills(lockup.body, `fill="${colors.ink}"`, `fill="${colors.accent}"`);
+export const lockupInline = (lockup: Lockup, colors: MarkColors): string => {
+	const body = swapFills(
+		lockup.body,
+		`fill="${colors.ink}"`,
+		`fill="${colors.accent}"`,
+		colors.secondary && `fill="${colors.secondary}"`,
+		colors.tertiary && `fill="${colors.tertiary}"`
+	);
 	return `<svg viewBox="0 0 ${lockup.width} ${lockup.height}" xmlns="http://www.w3.org/2000/svg">${body}<path d="${lockup.inkPath}" fill="${colors.ink}"/><path d="${lockup.signalPath}" fill="${colors.accent}"/></svg>`;
 };
 

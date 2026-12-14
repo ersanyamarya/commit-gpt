@@ -54,7 +54,7 @@ body{width:${SIZE.width}px;height:${SIZE.height}px;overflow:hidden;background:${
 .foot{display:flex;justify-content:space-between;font-family:"${mono.family}",monospace;font-weight:500;font-size:21px;white-space:nowrap;gap:40px;color:${textSecondary}}
 </style>
 <div class="grid"></div><div class="glow"></div>
-<div class="lockup">${lockupInline(lockup, { accent, ink })}</div>
+<div class="lockup">${lockupInline(lockup, identity.dark)}</div>
 <div class="message"><p class="eyebrow">${options.eyebrow}</p><h1 class="headline">${options.headline}</h1></div>
 <div class="foot"><span>${options.facts}</span><span class="signal">${options.address}</span></div>`;
 	const png = await withRenderer(SIZE, (render) => render(html));

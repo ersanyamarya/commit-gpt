@@ -15,6 +15,7 @@ import { buildLockup, lockupSvg, wordmarkSvg } from "./lib/brand/lockup.ts";
 import { logoSvg } from "./lib/brand/mark.ts";
 import {
 	apiDocs as buildApiDocs,
+	banner as buildBanner,
 	favicons as buildFavicons,
 	react as buildReact,
 	shareCard as buildShareCard,
@@ -30,12 +31,13 @@ const lockup = buildLockup(identity);
 const flutterConfigs: string[] = [];
 const jobs = findConsumers(REPO_ROOT).flatMap(({ config, dir }) => {
 	const ctx = { dir, identity, lockup, repoRoot: REPO_ROOT };
-	const { apiDocs, favicons, flutter, react, shareCard, storybook } = config.targets;
+	const { apiDocs, banner, favicons, flutter, react, shareCard, storybook } = config.targets;
 	if (flutter) {
 		flutterConfigs.push(path.join(dir, flutter.config));
 	}
 	return [
 		apiDocs && buildApiDocs(ctx, apiDocs),
+		banner && buildBanner(ctx, banner),
 		favicons && buildFavicons(ctx, favicons),
 		react && buildReact(ctx, react),
 		shareCard && buildShareCard(ctx, shareCard),

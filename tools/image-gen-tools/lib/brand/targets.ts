@@ -1,5 +1,7 @@
 /** One function per target of a consumer's brand.config.json. Each returns the files it wants written. */
 import path from "node:path";
+import type { BannerOptions } from "./banner.ts";
+import { bannerPng } from "./banner.ts";
 import { faviconOutputs } from "./favicons.ts";
 import { tokenFont } from "./identity.ts";
 import { lockupSvg } from "./lockup.ts";
@@ -24,6 +26,15 @@ export const shareCard = async (ctx: TargetContext, options: ShareCardOptions): 
 		file: path.join(ctx.dir, options.out),
 	},
 ];
+
+/** One banner, or several (a TV banner and a store graphic, say), each with its own size and text. */
+export const banner = async (ctx: TargetContext, options: BannerOptions | readonly BannerOptions[]): Promise<readonly Output[]> =>
+	await Promise.all(
+		[options].flat().map(async (one) => ({
+			data: await bannerPng({ identity: ctx.identity, lockup: ctx.lockup, options: one, repoRoot: ctx.repoRoot }),
+			file: path.join(ctx.dir, one.out),
+		}))
+	);
 
 export const react = (ctx: TargetContext, options: { out: string }): readonly Output[] => [
 	{ data: logoComponents(ctx.lockup), file: path.join(ctx.dir, options.out) },

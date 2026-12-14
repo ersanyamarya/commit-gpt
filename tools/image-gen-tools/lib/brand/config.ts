@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { bannerOptions } from "./banner.ts";
 import { BRAND_DIR } from "./identity.ts";
 import { shareCardOptions } from "./share-card.ts";
 
@@ -14,6 +15,7 @@ const out = z.strictObject({ out: z.string().min(1) });
 export const consumerSchema = z.strictObject({
 	targets: z.strictObject({
 		apiDocs: out.optional(),
+		banner: z.union([bannerOptions, z.array(bannerOptions).min(1)]).optional(),
 		favicons: dir.optional(),
 		flutter: z.strictObject({ config: z.string().min(1) }).optional(),
 		react: out.optional(),

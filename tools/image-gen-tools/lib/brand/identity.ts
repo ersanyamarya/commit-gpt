@@ -5,11 +5,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { usedRoles } from "./mark.ts";
 
 export const BRAND_DIR = "docs/brand";
 
 const identitySchema = z.strictObject({
-	colors: z.strictObject({ accent: z.string().min(1), ink: z.string().min(1) }),
+	accentName: z.boolean().default(true),
+	colors: z.strictObject({
+		accent: z.string().min(1),
+		ink: z.string().min(1),
+		secondary: z.string().min(1).optional(),
+		tertiary: z.string().min(1).optional(),
+	}),
 	font: z.string().min(1),
 	mark: z.string().min(1),
 	name: z.string().min(1),
@@ -23,9 +30,17 @@ const tokensSchema = z.object({
 	),
 });
 
-export type Tone = { readonly accent: string; readonly background: string; readonly ink: string };
+export type Tone = {
+	readonly accent: string;
+	readonly background: string;
+	readonly ink: string;
+	readonly secondary?: string;
+	readonly tertiary?: string;
+};
 
 export type Identity = {
+	/** Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink. */
+	readonly accentName: boolean;
 	readonly dark: Tone;
 	/** Absolute path of the bold font file the name is drawn with. */
 	readonly fontFile: string;
@@ -80,13 +95,28 @@ export const readIdentity = (repoRoot: string): Identity => {
 			}
 			return value;
 		};
-		return { accent: pick(config.colors.accent), background: pick("background"), ink: pick(config.colors.ink) };
+		return {
+			accent: pick(config.colors.accent),
+			background: pick("background"),
+			ink: pick(config.colors.ink),
+			...(config.colors.secondary && { secondary: pick(config.colors.secondary) }),
+			...(config.colors.tertiary && { tertiary: pick(config.colors.tertiary) }),
+		};
 	};
+	const markSvg = fs.readFileSync(path.join(repoRoot, BRAND_DIR, config.mark), "utf8");
+	const used = usedRoles(markSvg);
+	if (used.secondary && !config.colors.secondary) {
+		throw new Error(`${config.mark} uses the secondary placeholder (#0000FF) but brand.config.json has no colors.secondary.`);
+	}
+	if (used.tertiary && !config.colors.tertiary) {
+		throw new Error(`${config.mark} uses the tertiary placeholder (#00FF00) but brand.config.json has no colors.tertiary.`);
+	}
 	return {
+		accentName: config.accentName,
 		dark: tone("dark"),
 		fontFile: path.join(repoRoot, "ui-libs/design-tokens/fonts", bold?.file ?? ""),
 		light: tone("light"),
-		mark: fs.readFileSync(path.join(repoRoot, BRAND_DIR, config.mark), "utf8"),
+		mark: markSvg,
 		name: config.name,
 	};
 };
