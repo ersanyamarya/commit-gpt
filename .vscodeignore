@@ -21,6 +21,6 @@ eslint.config.js
 .ignore
 .fallowrc.json
 .fallow/**
-graft/**
+.trail/**
 test/**
 *.vsix
