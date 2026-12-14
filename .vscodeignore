@@ -24,3 +24,9 @@ eslint.config.js
 .trail/**
 test/**
 *.vsix
+docs/**
+scripts/**
+tools/**
+ui-libs/**
+stack-sync.json
+stack-sync.lock.json
