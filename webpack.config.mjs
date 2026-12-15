@@ -21,7 +21,7 @@ const extensionConfig = {
 		// modules added here also need to be added in the .vscodeignore file
 	},
 	resolve: {
-		// support reading TypeScript and JavaScript files, 📖 -> https://github.com/TypeStrong/ts-loader
+		// support reading TypeScript and JavaScript files, 📖 -> https://webpack.js.org/configuration/resolve/
 		extensions: [".ts", ".js"],
 	},
 	module: {
@@ -31,7 +31,9 @@ const extensionConfig = {
 				exclude: /node_modules/u,
 				use: [
 					{
-						loader: "ts-loader",
+						// esbuild strips the types; `npm run compile-tests` runs tsc, which is the type check.
+						loader: "esbuild-loader",
+						options: { loader: "ts", target: "es2022" },
 					},
 				],
 			},
