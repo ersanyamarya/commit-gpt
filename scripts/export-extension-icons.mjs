@@ -15,7 +15,8 @@ const inner = /<svg[^>]*>(?<body>[\s\S]*)<\/svg>/u
 	.exec(mark)
 	.groups.body.replace(/<title>[\s\S]*?<\/title>/u, "")
 	.trim();
-const paint = (colors) => inner.replaceAll('fill="#000000"', `fill="${colors.ink}"`).replaceAll('fill="#FF0000"', `fill="${colors.accent}"`);
+const paint = (colors) =>
+	inner.replaceAll('fill="#000000"', `fill="${colors.ink}"`).replaceAll('fill="#FF0000"', `fill="${colors.accent}"`);
 
 // The Marketplace icon: 100 units square, 22 unit corners, the mark in the middle 72 units.
 const TILE = 100;

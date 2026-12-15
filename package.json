@@ -1,14 +1,8 @@
 {
   "name": "commit-gpt",
   "displayName": "Commit GPT",
-  "description": "Generates well formatted commit messages using generative AI",
   "version": "2.1.0",
-  "publisher": "ersanyamarya",
-  "author": "Sanyam Arya <er.sanyam.arya@gmail.com>",
-  "icon": "assets/images/logo.png",
-  "engines": {
-    "vscode": "^1.91.0"
-  },
+  "description": "Generates well formatted commit messages using generative AI",
   "categories": [
     "Other",
     "SCM Providers"
@@ -21,43 +15,35 @@
     "Copilot",
     "Conventional Commits"
   ],
-  "activationEvents": [],
   "repository": {
     "type": "git",
     "url": "https://github.com/ersanyamarya/commit-gpt"
   },
+  "author": "Sanyam Arya <er.sanyam.arya@gmail.com>",
+  "publisher": "ersanyamarya",
   "main": "./dist/extension.js",
+  "scripts": {
+    "brand": "node tools/image-gen-tools/brand.ts && node scripts/export-extension-icons.mjs",
+    "brand:check": "node tools/image-gen-tools/brand.ts --check",
+    "compile": "webpack",
+    "compile-tests": "tsc -p . --outDir out",
+    "format": "ultracite fix",
+    "lint": "ultracite check",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "release:major": "npm test && vsce publish --no-dependencies -m \"chore(release): Bump version to %s\" major && git push --follow-tags",
+    "release:minor": "npm test && vsce publish --no-dependencies -m \"chore(release): Bump version to %s\" minor && git push --follow-tags",
+    "release:patch": "npm test && vsce publish --no-dependencies -m \"chore(release): Bump version to %s\" patch && git push --follow-tags",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "test": "node ./out/test/run-test.js",
+    "vsce:install-local": "vsce package --no-dependencies -o commit-gpt.vsix && code --install-extension commit-gpt.vsix --force",
+    "vsce:login": "vsce login ersanyamarya",
+    "vsce:ls": "vsce ls --no-dependencies",
+    "vsce:package": "vsce package --no-dependencies",
+    "vscode:prepublish": "npm run package",
+    "watch": "webpack --watch",
+    "watch-tests": "tsc -p . -w --outDir out"
+  },
   "contributes": {
-    "menus": {
-      "scm/title": [
-        {
-          "command": "commit-gpt.generateCommit",
-          "when": "scmProvider == git && !commit-gpt.generating",
-          "group": "navigation"
-        },
-        {
-          "command": "commit-gpt.cancelGeneration",
-          "when": "scmProvider == git && commit-gpt.generating",
-          "group": "navigation"
-        },
-        {
-          "command": "commit-gpt.regenerateCommit",
-          "when": "scmProvider == git",
-          "group": "1_commit-gpt@1"
-        },
-        {
-          "command": "commit-gpt.selectModel",
-          "when": "scmProvider == git",
-          "group": "1_commit-gpt@2"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "commit-gpt.cancelGeneration",
-          "when": "commit-gpt.generating"
-        }
-      ]
-    },
     "commands": [
       {
         "command": "commit-gpt.generateCommit",
@@ -159,53 +145,67 @@
           "markdownDescription": "Your own prompt template. Put `{{diff}}` where the staged diff should go (it is appended if missing). Overrides `#commit-gpt.style#`."
         }
       }
+    },
+    "menus": {
+      "scm/title": [
+        {
+          "command": "commit-gpt.generateCommit",
+          "when": "scmProvider == git && !commit-gpt.generating",
+          "group": "navigation"
+        },
+        {
+          "command": "commit-gpt.cancelGeneration",
+          "when": "scmProvider == git && commit-gpt.generating",
+          "group": "navigation"
+        },
+        {
+          "command": "commit-gpt.regenerateCommit",
+          "when": "scmProvider == git",
+          "group": "1_commit-gpt@1"
+        },
+        {
+          "command": "commit-gpt.selectModel",
+          "when": "scmProvider == git",
+          "group": "1_commit-gpt@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "commit-gpt.cancelGeneration",
+          "when": "commit-gpt.generating"
+        }
+      ]
     }
   },
-  "scripts": {
-    "vscode:prepublish": "npm run package",
-    "compile": "webpack",
-    "watch": "webpack --watch",
-    "package": "webpack --mode production --devtool hidden-source-map",
-    "compile-tests": "tsc -p . --outDir out",
-    "watch-tests": "tsc -p . -w --outDir out",
-    "pretest": "npm run compile-tests && npm run compile && npm run lint",
-    "lint": "eslint \"src/**/*.ts\"",
-    "format": "prettier --write \"**/*.{ts,js,jsx,tsx,json,md,graphql,yml,yaml}\"",
-    "test": "node ./out/test/runTest.js",
-    "vsce:login": "vsce login ersanyamarya",
-    "vsce:ls": "vsce ls --no-dependencies",
-    "vsce:package": "vsce package --no-dependencies",
-    "vsce:install-local": "vsce package --no-dependencies -o commit-gpt.vsix && code --install-extension commit-gpt.vsix --force",
-    "release:patch": "npm test && vsce publish --no-dependencies -m \"chore(release): Bump version to %s\" patch && git push --follow-tags",
-    "release:minor": "npm test && vsce publish --no-dependencies -m \"chore(release): Bump version to %s\" minor && git push --follow-tags",
-    "release:major": "npm test && vsce publish --no-dependencies -m \"chore(release): Bump version to %s\" major && git push --follow-tags",
-    "brand": "node tools/image-gen-tools/brand.ts && node scripts/export-extension-icons.mjs",
-    "brand:check": "node tools/image-gen-tools/brand.ts --check"
-  },
+  "activationEvents": [],
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^20.19.43",
-    "@types/sinon": "^22.0.0",
+    "@types/node": "^26.6.12",
+    "@types/sinon": "^22.0.2",
     "@types/vscode": "~1.91.0",
-    "@typescript-eslint/eslint-plugin": "^8.69.0",
-    "@typescript-eslint/parser": "^8.69.0",
     "@vscode/test-electron": "^3.1.0",
-    "@vscode/vsce": "^4.0.0",
-    "eslint": "^9.39.1",
-    "glob": "^11.0.3",
-    "mocha": "^12.0.0",
-    "opentype.js": "^2.0.1",
+    "@vscode/vsce": "^4.1.1",
+    "glob": "^15.0.5",
+    "mocha": "^12.0.3",
+    "opentype.js": "2.0.1",
     "playwright-core": "^1.66.0",
-    "prettier-plugin-organize-imports": "^4.3.0",
     "sharp": "^0.35.6",
     "sinon": "^22.1.0",
     "ts-loader": "^9.6.2",
-    "typescript": "^5.9.3",
-    "webpack": "^5.110.3",
-    "webpack-cli": "^6.0.1",
+    "typescript": "~6.0.3",
+    "ultracite": "8.3.2",
+    "vitest": "^5.1.2",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.3",
     "zod": "^4.6.7"
   },
+  "packageManager": "npm@11.19.0",
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "icon": "assets/images/logo.png",
   "allowScripts": {
-    "@vscode/vsce-sign@2.1.0": true
+    "@vscode/vsce-sign@2.1.1": true
   }
 }

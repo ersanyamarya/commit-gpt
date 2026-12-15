@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  // Biome does not follow an extends inside an extended file, so the presets are listed here, before the shared file.
+  // Core only: the extension has no UI framework, and its tests run on Mocha, which Ultracite has no preset for.
+  "extends": ["ultracite/biome/core", "./biome.shared.jsonc"],
+  "files": {
+    "includes": [
+      // Build and test outputs
+      "!dist",
+      "!out",
+      "!.vscode-test",
+      // Editor and agent settings, laid out by the tools that write them
+      "!.claude",
+      "!.vscode",
+      // Synced from gentlemans-stack by scripts/sync-from-stack.mjs: edit them in the stack, never here.
+      "!scripts/lib/help.mjs",
+      "!scripts/sync-from-stack.mjs",
+      "!stack-sync.lock.json",
+      "!tools/image-gen-tools",
+      // The design tokens the brand tool and scripts/export-extension-icons.mjs read
+      "!ui-libs/design-tokens",
+      // Generated outputs. Never reformat them: `npm run brand:check` compares their exact text.
+      "!docs/brand/lockup.svg",
+      "!docs/brand/logo.svg",
+      "!docs/brand/wordmark.svg",
+      "!assets/images/icon-dark.svg",
+      "!assets/images/icon-light.svg"
+    ]
+  }
+}

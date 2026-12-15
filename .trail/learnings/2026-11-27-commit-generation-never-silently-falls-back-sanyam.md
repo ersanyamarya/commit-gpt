@@ -10,12 +10,12 @@ status: active
 src: agent
 touches:
   - src/openai.ts
-  - src/generateCommit.ts
-  - src/selectModel.ts
+  - src/generate-commit.ts
+  - src/select-model.ts
   - src/extension.ts
   - package.json
   - src/test/openai.test.ts
-  - src/test/generateCommit.test.ts
+  - src/test/generate-commit.test.ts
   - tsconfig.json
 ---
 
@@ -29,7 +29,7 @@ GitHub Copilot is the default provider. Users opt in to an OpenAI-compatible end
 Any new provider must follow the same rule: no automatic fallback. The API key lives in VS Code SecretStorage, never in settings.
 
 In the code:
-- Setting `commit-gpt.provider` ("copilot" default | "openai"), read in `generateCommit` in src/generateCommit.ts, which picks `copilotBackend` or `openAIBackend`.
+- Setting `commit-gpt.provider` ("copilot" default | "openai"), read in `generateCommit` in src/generate-commit.ts, which picks `copilotBackend` or `openAIBackend`.
 - `openAIBackend` returns undefined after showing an error when the key or model is missing.
 - Key command: `commit-gpt.setOpenAIApiKey` in src/openai.ts.
-- Test: "should not fall back to Copilot when the OpenAI provider is missing its key" in src/test/generateCommit.test.ts.
+- Test: "should not fall back to Copilot when the OpenAI provider is missing its key" in src/test/generate-commit.test.ts.
