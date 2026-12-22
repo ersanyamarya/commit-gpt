@@ -1,7 +1,7 @@
 {
   "name": "commit-gpt",
   "displayName": "Commit GPT",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Generates well formatted commit messages using generative AI",
   "categories": [
     "Other",
