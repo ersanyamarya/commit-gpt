@@ -24,7 +24,7 @@ const TILE_RADIUS = 22;
 const MARK_SIZE = 72;
 const MARK_OFFSET = (TILE - MARK_SIZE) / 2;
 const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE}" height="${TILE}" viewBox="0 0 ${TILE} ${TILE}"><rect width="${TILE}" height="${TILE}" rx="${TILE_RADIUS}" fill="${tokens.dark.background}"/><svg x="${MARK_OFFSET}" y="${MARK_OFFSET}" width="${MARK_SIZE}" height="${MARK_SIZE}" viewBox="${viewBox}">${paint(tokens.dark)}</svg></svg>`;
-const LOGO_PX = 2048;
+const LOGO_PX = 1024;
 await sharp(Buffer.from(tile), { density: (LOGO_PX / TILE) * 72 })
 	.resize(LOGO_PX, LOGO_PX)
 	.png()
